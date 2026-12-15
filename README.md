@@ -1,19 +1,19 @@
-# 🎮 Puissance 4 & Bataille navale — C
+# 🎮 Puissance 4 — EasyBuilder Pro
 
-Deux jeux classiques développés en langage C : mes premiers développements en C, réalisés en entreprise à mes débuts chez MOTA pour monter en compétences en programmation.
+Jeu Puissance 4 développé sur EasyBuilder Pro (IHM) : mon premier développement IHM, réalisé en entreprise à mes débuts chez MOTA pour prendre en main le logiciel et la logique d'interface.
 
-## 🛠️ Les jeux
+## 🛠️ Le jeu
 
 - **Puissance 4** : aligner quatre jetons avant son adversaire
-- **Bataille navale** : placer sa flotte et couler celle de l'adversaire
 
 ## 🧰 Technologies
 
-![C](https://img.shields.io/badge/C-00599C?style=flat&logo=c&logoColor=white)
+![EasyBuilder Pro](https://img.shields.io/badge/EasyBuilder%20Pro-1565C0?style=flat&logoColor=white)
+![IHM](https://img.shields.io/badge/IHM-455A64?style=flat&logoColor=white)
 
 ## 📌 État du dépôt
 
-Page de présentation. Le code source des jeux sera ajouté ici.
+Page de présentation. Les captures et les fichiers du projet seront ajoutés ici.
 
 ---
 
