@@ -1,0 +1,166 @@
+sub bool fct_victory(short Colonne, short Ligne, short Colonnep, short Lignep)
+	short som,i,j,etat_led,etat_ledM,etat_ledP
+	bool victory
+	
+	som = 1
+	
+	if( (Ligne >= 0 and Ligne <= 5) and (Colonne >= 0 and Colonne <= 6) and (Colonnep <> 0 or Lignep <> 0)) then
+		i = Colonnep
+		j = Lignep
+ 
+		GetData(etat_led, "Local HMI", LW, 6*Colonne + Ligne + 20, 1)
+		GetData(etat_ledM, "Local HMI", LW, 6*(Colonne - i) + (Ligne - j) + 20, 1)
+// Chercher le nombre de LEDs allumees dans deux directions opposees d'une LED donnee 
+		while( etat_led == etat_ledM and ((Colonne - i) >= 0) and ((ligne - j) >= 0) )
+			som = som + 1
+			i = i + Colonnep
+			j = j + Lignep
+			GetData(etat_ledM, "Local HMI", LW, 6*(Colonne - i) + (Ligne - j) + 20, 1)
+		wend
+		
+		if ( som < 4 ) then
+			i = Colonnep
+			j = Lignep
+			GetData(etat_ledP, "Local HMI", LW, 6*(Colonne + i) + (Ligne + j) + 20, 1)
+			
+			while( som < 4 and etat_led == etat_ledP and ((Colonne + i) <= 6) and ((ligne + j) <= 5))
+				som = som + 1
+				i = i + Colonnep
+				j = j + Lignep
+				GetData(etat_ledP, "Local HMI", LW, 6*(Colonne + i) + (Ligne + j) + 20, 1)
+			wend
+		end if
+		
+	end if
+	
+	if ( som >= 4) then
+		victory = true
+	else
+		victory = false
+	end if
+	
+	return victory
+
+end sub
+
+macro_command main()
+
+	
+	bool Reset,victoire
+	short joueur,ligne,colonne,etat_led
+	
+	GetData(joueur, "Local HMI", "joueur", 1)
+	GetData(colonne, "Local HMI", "tag_num_col", 1)
+	GetData(Reset, "Local HMI", "Reset_cpt", 1)
+	
+	if ( Reset or joueur ==1 or joueur == 2 ) then
+	
+		if(Reset or (colonne >= 1 and colonne <= 7) ) then
+			//Remplir une case
+			ligne = fct_colonne(joueur,colonne,Reset)
+			//Verfication d'une possible victoire
+			victoire = true
+			colonne = colonne - 1
+			if (fct_victory(colonne, ligne, 1, 0) == false) then
+				if (fct_victory(colonne, ligne, 0, 1) == false) then
+					if (fct_victory(colonne, ligne, 1, 1) == false) then
+						if (fct_victory(colonne, ligne, -1, 1) == false) then
+							victoire = false
+							etat_led = 0
+						end if
+					end if
+				end if
+			end if
+			SetData(etat_led, "Local HMI", "Victoire", 1)
+			
+			if ( victoire ) then
+				//Afficher couleur du joueur gagnant
+				etat_led = etat(colonne,ligne)
+				SetData(etat_led, "Local HMI", "Victoire", 1) 
+				//Recommencer le jeu avec le bouton activer
+				Reset = false			
+				SetData(Reset, "Local HMI", "Activer", 1)
+				joueur = 0
+				SetData(joueur, "Local HMI", "joueur", 1)
+			end if
+		end if
+	else
+		ligne = fct_colonne(0,1,true)
+		joueur = 1
+		SetData(joueur, "Local HMI", "joueur", 1)
+		victoire = false
+		etat_led = 0
+		SetData(etat_led, "Local HMI", "Victoire", 1)
+	end if
+	
+	//Remplir une seule case
+	colonne = 0
+	SetData(colonne, "Local HMI", "tag_num_col", 1)
+	
+
+end macro_command
+
+sub short fct_colonne(short joueur,short num_col, bool Reset)
+	short i,LED[42],etat[42]
+	short idx, ligne = 0
+
+	if(Reset == false) then
+		idx = 20+6*(num_col-1)
+		//Recuperation du tableau de short des LED
+		GetData(LED[0], "Local HMI", LW, idx, 6)
+		GetData(etat[0], "Local HMI", LB, idx, 6)
+		joueur = joueur + 1
+		//Rechercher 1ere LED eteinte
+		i = 0
+		while ( i < 6 and LED[i] > 0 )
+			i = i+1
+		wend
+		//Si led eteinte trouver alors allumer avec la bonne couleur
+		// 0 éteins - 1 Jaune - 2 Rouge
+		if ( i < 6 ) then
+			//Si Tour pair > Couleur Jaune / Si Tour impair > Couleur Rouge
+			etat[i] = true
+			if (joueur % 2 == 0) then
+				//Jaune
+				LED[i] = 1
+				//Next rouge
+				joueur = 2
+				SetData(joueur, "Local HMI", "joueur", 1)
+			else
+				//Rouge
+				LED[i] = 2
+				//Next jaune
+				joueur = 1
+				SetData(joueur, "Local HMI", "joueur", 1)
+			end if
+		end if
+		//Allumage des LED
+		SetData(LED[0], "Local HMI", LW, idx, 6)
+		SetData(etat[0], "Local HMI", LB, idx, 6)
+		ligne = i
+	else
+		//Recuperation du tableau de short des LED
+		idx = 20
+		GetData(LED[0], "Local HMI", LW, idx, 42)
+		GetData(etat[0], "Local HMI", LB, idx, 42)
+		for i = 0 to 41
+			LED[i] = 0
+			etat[i] = false
+		next i
+		//Eteindre les Leds
+		SetData(LED[0], "Local HMI", LW, idx, 42)
+		SetData(etat[0], "Local HMI", LB, idx, 42)
+		joueur = 1
+		SetData(joueur, "Local HMI", "joueur", 1)
+		ligne = 0
+	end if
+
+	return ligne
+end sub
+
+sub short etat(short num_col, short ligne)
+	short V
+	//Recuperer l'etat d'une LED
+	GetData(V, "Local HMI", LW, 6*num_col + ligne + 20, 1)
+	return V
+end sub
